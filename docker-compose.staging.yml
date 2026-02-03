@@ -1,0 +1,10 @@
+version: '3.9'
+
+services:
+  nginx:
+    ports:
+      - "8080:80" # Avoid conflict with production port 80 if running on same host
+
+  backend:
+    environment:
+      - NODE_ENV=staging

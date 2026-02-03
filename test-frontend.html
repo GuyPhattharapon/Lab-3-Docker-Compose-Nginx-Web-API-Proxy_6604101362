@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Frontend API Connection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1565c0;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #1976d2;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+        .error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        .task-item {
+            padding: 10px;
+            margin: 10px 0;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .task-title {
+            font-weight: bold;
+            color: #333;
+        }
+        .task-desc {
+            color: #666;
+            margin: 5px 0;
+        }
+        .task-date {
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test Frontend → Backend Connection</h1>
+        
+        <div>
+            <button onclick="testGetTasks()">GET /api/task</button>
+            <button onclick="testCreateTask()">POST /api/task</button>
+            <button onclick="testBackendHealth()">GET / (Health Check)</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const resultDiv = document.getElementById('result');
+
+        function showResult(data, isError = false) {
+            resultDiv.className = isError ? 'error' : 'success';
+            resultDiv.textContent = JSON.stringify(data, null, 2);
+        }
+
+        function showTasks(tasks) {
+            if (!tasks || tasks.length === 0) {
+                resultDiv.className = '';
+                resultDiv.innerHTML = '<p>ไม่มี tasks ในระบบ</p>';
+                return;
+            }
+
+            resultDiv.className = 'success';
+            let html = `<h3>พบ ${tasks.length} tasks:</h3>`;
+            tasks.forEach(task => {
+                html += `
+                    <div class="task-item">
+                        <div class="task-title">${task.title || 'ไม่มีชื่อ'}</div>
+                        <div class="task-desc">${task.description || 'ไม่มีรายละเอียด'}</div>
+                        <div class="task-date">ID: ${task.id}</div>
+                        <div class="task-date">สร้างเมื่อ: ${new Date(task.createdAt).toLocaleString('th-TH')}</div>
+                    </div>
+                `;
+            });
+            resultDiv.innerHTML = html;
+        }
+
+        async function testGetTasks() {
+            resultDiv.textContent = 'กำลังโหลด...';
+            resultDiv.className = '';
+            
+            try {
+                const response = await fetch('/api/tasks');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    console.log('GET /api/task success:', data);
+                    showTasks(data.data);
+                } else {
+                    showResult({ error: 'API Error', status: response.status, data }, true);
+                }
+            } catch (error) {
+                showResult({ error: error.message, stack: error.stack }, true);
+            }
+        }
+
+        async function testCreateTask() {
+            resultDiv.textContent = 'กำลังสร้าง task...';
+            resultDiv.className = '';
+            
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        title: 'ทดสอบจาก HTML',
+                        description: 'สร้างเมื่อ ' + new Date().toLocaleString('th-TH')
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    console.log('POST /api/task success:', data);
+                    showResult({ success: true, message: 'สร้าง task สำเร็จ!', data });
+                    
+                    // โหลด tasks ใหม่
+                    setTimeout(testGetTasks, 500);
+                } else {
+                    showResult({ error: 'API Error', status: response.status, data }, true);
+                }
+            } catch (error) {
+                showResult({ error: error.message, stack: error.stack }, true);
+            }
+        }
+
+        async function testBackendHealth() {
+            resultDiv.textContent = 'กำลังตรวจสอบ backend...';
+            resultDiv.className = '';
+            
+            try {
+                const response = await fetch('/');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    console.log('GET / success:', data);
+                    showResult({ success: true, backend: 'ทำงานปกติ', data });
+                } else {
+                    showResult({ error: 'Backend Error', status: response.status, data }, true);
+                }
+            } catch (error) {
+                showResult({ error: error.message, stack: error.stack }, true);
+            }
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, testing API...');
+            testGetTasks();
+        });
+    </script>
+</body>
+</html>

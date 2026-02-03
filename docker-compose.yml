@@ -1,0 +1,46 @@
+version: '3.9'
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80" # HTTP
+      # - "443:443"    # HTTPS (Uncomment when SSL is ready)
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./nginx/ssl:/etc/nginx/ssl
+      - ./frontend/dist/spa:/usr/share/nginx/html # Serve built static files
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # Ports are NOT exposed to host, only to the internal network
+    expose:
+      - "3000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - PORT=3000
+    volumes:
+      - ./backend/logs:/app/logs
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/demo" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  app-network:
+
+
